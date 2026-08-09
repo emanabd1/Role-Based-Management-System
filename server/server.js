@@ -1,15 +1,19 @@
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
+const connectDB = require('./config/db');
 
 // Initialize Express app
 const app = express();
 
+// Connect to Database
+connectDB();
+
 // Middleware
 app.use(cors());
-app.use(express.json()); // Allows our server to accept JSON data from requests
+app.use(express.json());
 
-// Test route to make sure server works
+// Test route
 app.get('/', (req, res) => {
     res.json({ message: "Management System API is running..." });
 });
