@@ -1,47 +1,49 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const mongoose = require("mongoose");
 
-const userSchema = new mongoose.Schema({
-    fullName: { 
-        type: String, 
-        required: true 
+const userSchema = new mongoose.Schema(
+  {
+    fullName: {
+      type: String,
+      required: true,
+      trim: true
     },
-    email: { 
-        type: String, 
-        required: true, 
-        unique: true // Prevents duplicate emails
+
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true
     },
-    password: { 
-        type: String, 
-        required: true,
-        minlength: 8 // As required by documentation
+
+    password: {
+      type: String,
+      required: true,
+      minlength: 8,
+      select: false
     },
+
+    division: {
+      type: String,
+      required: true,
+      trim: true
+    },
+
+    year: {
+      type: String,
+      required: true,
+      trim: true
+    },
+
     role: {
-        type: String,
-        enum: ['Admin', 'Supervisor', 'User'], // Only these three roles are allowed
-        default: 'User' // New users are regular Users by default
-    },
-    division: { 
-        type: String, 
-        required: true 
-    },
-    year: { 
-        type: String, 
-        required: true 
+      type: String,
+      enum: ["Admin", "Supervisor", "User"],
+      default: "User"
     }
-}, { timestamps: true }); // Automatically adds createdAt and updatedAt dates
+  },
+  {
+    timestamps: true
+  }
+);
 
-// This function hashes the password automatically before saving a user to the database
-userSchema.pre('save', async function(next) {
-    // If password is not modified, skip hashing
-    if (!this.isModified('password')) {
-        return next();
-    }
-    
-    // Hash the password with a salt
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-});
-
-module.exports = mongoose.model('User', userSchema);
+module.exports = mongoose.model("User", userSchema);
