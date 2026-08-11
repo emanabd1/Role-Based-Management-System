@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
-
 const User = require("../models/User");
+const Member = require("../models/Member"); // <-- Added Member model import
 const generateToken = require("../utils/generateToken");
 
 const signup = async (req, res, next) => {
@@ -28,6 +28,7 @@ const signup = async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Create the system User account
     const user = await User.create({
       fullName,
       email: normalizedEmail,
@@ -35,6 +36,14 @@ const signup = async (req, res, next) => {
       division,
       year,
       role: "User"
+    });
+
+    // Automatically create a matching Member record so they appear in Member management
+    await Member.create({
+      fullName,
+      email: normalizedEmail,
+      division,
+      year
     });
 
     const token = generateToken(user);
