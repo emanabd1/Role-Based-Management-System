@@ -1,79 +1,165 @@
-import React, { useState, useContext } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import Logo from "../components/Logo";
+import Field from "../components/Field";
+import ErrorMessage from "../components/ui/ErrorMessage";
+import { signup } from "../api/authApi";
 
-export const Signup = () => {
-    const [formData, setFormData] = useState({ fullName: '', email: '', password: '', confirmPassword: '', division: 'Development', year: '4th' });
-    const [error, setError] = useState('');
-    const { signup } = useContext(AuthContext);
-    const navigate = useNavigate();
+export default function Signup() {
+  const navigate = useNavigate();
 
-    const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+  const [form, setForm] = useState({
+    fullName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    division: "",
+    year: ""
+  });
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (formData.password !== formData.confirmPassword) return setError('Passwords do not match');
-        if (formData.password.length < 8) return setError('Password must be at least 8 characters');
-        try {
-            await signup(formData);
-            navigate('/');
-        } catch (err) {
-            setError(err.response?.data?.message || 'Registration failed');
-        }
-    };
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-    return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F4F5F7] p-6">
-            <div className="bg-white w-full max-w-xl p-10 rounded-3xl shadow-xl border border-gray-100">
-                <div className="flex items-center gap-3 mb-6">
-                    <div className="w-10 h-10 bg-[#002D82] rounded-xl flex items-center justify-center text-white font-bold text-xl">⚡</div>
-                    <span className="text-2xl font-black tracking-tight text-[#0A192F]">Logoipsum</span>
-                </div>
-                <h2 className="text-2xl font-bold text-[#0A192F] mb-2">Create Account 🚀</h2>
-                <p className="text-gray-400 mb-6 text-sm">Join our management system</p>
+  const update = (key) => (e) =>
+    setForm((current) => ({ ...current, [key]: e.target.value }));
 
-                {error && <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-xl text-sm">{error}</div>}
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="block text-xs font-semibold text-[#002D82] mb-1 uppercase tracking-wider">Full Name</label>
-                        <input type="text" name="fullName" onChange={handleChange} required className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#002D82] text-sm" />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-semibold text-[#002D82] mb-1 uppercase tracking-wider">Email Address</label>
-                        <input type="email" name="email" onChange={handleChange} required className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#002D82] text-sm" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-semibold text-[#002D82] mb-1 uppercase tracking-wider">Password</label>
-                            <input type="password" name="password" onChange={handleChange} required className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#002D82] text-sm" />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold text-[#002D82] mb-1 uppercase tracking-wider">Confirm Password</label>
-                            <input type="password" name="confirmPassword" onChange={handleChange} required className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#002D82] text-sm" />
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-semibold text-[#002D82] mb-1 uppercase tracking-wider">Division</label>
-                            <select name="division" onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#002D82] text-sm bg-white">
-                                <option>Development</option>
-                                <option>Design</option>
-                                <option>CPD</option>
-                                <option>Cyber</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold text-[#002D82] mb-1 uppercase tracking-wider">Year</label>
-                            <select name="year" onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#002D82] text-sm bg-white">
-                                <option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>5th</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button type="submit" className="w-full py-4 bg-[#002D82] text-white font-semibold rounded-xl hover:bg-blue-900 transition shadow-lg shadow-blue-900/20 mt-2">Sign Up</button>
-                </form>
-                <p className="mt-4 text-center text-sm text-gray-500">Already have an account? <Link to="/login" className="text-[#002D82] font-semibold hover:underline">Login</Link></p>
+    if (form.password !== form.confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      await signup(form);
+      navigate("/login", {
+        replace: true,
+        state: { message: "Signup successful. Please login." }
+      });
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          err.message ||
+          "Signup failed."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <section className="auth-panel signup-panel">
+        <div className="auth-card signup-card">
+          <Logo />
+
+          <div className="auth-heading">
+            <h1>Create account</h1>
+            <p>Please enter your details</p>
+          </div>
+
+          <form onSubmit={submit} className="auth-form signup-form">
+            <Field
+              label="Full Name"
+              name="fullName"
+              value={form.fullName}
+              onChange={update("fullName")}
+              placeholder="Robert Allen"
+            />
+
+            <Field
+              label="Email Address"
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={update("email")}
+              placeholder="robertallen@example.com"
+            />
+
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <div className="password-input">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={form.password}
+                  onChange={update("password")}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
             </div>
+
+            <div className="field">
+              <label htmlFor="confirmPassword">Confirm Password</label>
+              <div className="password-input">
+                <input
+                  id="confirmPassword"
+                  type={showConfirm ? "text" : "password"}
+                  value={form.confirmPassword}
+                  onChange={update("confirmPassword")}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((v) => !v)}
+                >
+                  {showConfirm ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="two-fields">
+              <div className="field">
+                <label htmlFor="division">Division</label>
+                <select
+                  id="division"
+                  value={form.division}
+                  onChange={update("division")}
+                  required
+                >
+                  <option value="">Select division</option>
+                  <option value="Development">Development</option>
+                  <option value="Data Science">Data Science</option>
+                  <option value="CPD">CPD</option>
+                  <option value="Cybersecurity">Cybersecurity</option>
+                </select>
+              </div>
+
+              <Field
+                label="Year"
+                name="year"
+                value={form.year}
+                onChange={update("year")}
+                placeholder="2026"
+              />
+            </div>
+
+            <ErrorMessage message={error} />
+
+            <button className="primary-button" disabled={loading}>
+              {loading ? "Creating..." : "Create Account"}
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            Already have an account? <Link to="/login">Login</Link>
+          </p>
         </div>
-    );
-};
+      </section>
+    </div>
+  );
+}

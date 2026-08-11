@@ -1,59 +1,110 @@
-import React, { useState, useContext } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
-import { Eye, EyeOff } from 'lucide-react';
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import Logo from "../components/Logo";
+import Field from "../components/Field";
+import ErrorMessage from "../components/ui/ErrorMessage";
+import { useAuth } from "../context/AuthContext";
 
-export const Login = () => {
-    const [email, setEmail] = useState('robertallen@example.com');
-    const [password, setPassword] = useState('password123');
-    const [showPassword, setShowPassword] = useState(false);
-    const [error, setError] = useState('');
-    const { login } = useContext(AuthContext);
-    const navigate = useNavigate();
+export default function Login() {
+  const { login, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        try {
-            await login(email, password);
-            navigate('/');
-        } catch (err) {
-            setError(err.response?.data?.message || 'Failed to login');
-        }
-    };
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-    return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F4F5F7] p-6">
-            <div className="bg-white w-full max-w-lg p-12 rounded-3xl shadow-xl border border-gray-100">
-                <div className="flex items-center gap-3 mb-8">
-                    <div className="w-10 h-10 bg-[#002D82] rounded-xl flex items-center justify-center text-white font-bold text-xl">⚡</div>
-                    <span className="text-2xl font-black tracking-tight text-[#0A192F]">Logoipsum</span>
-                </div>
-                <h2 className="text-3xl font-bold text-[#0A192F] mb-2">Welcome 👋</h2>
-                <p className="text-gray-400 mb-8 text-sm">Please login here</p>
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
-                {error && <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-xl text-sm">{error}</div>}
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    <div>
-                        <label className="block text-xs font-semibold text-[#002D82] mb-2 uppercase tracking-wider">Email Address</label>
-                        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full px-4 py-3.5 rounded-xl border border-blue-900/30 focus:outline-none focus:ring-2 focus:ring-[#002D82] text-sm text-gray-800" />
-                    </div>
-                    <div className="relative">
-                        <label className="block text-xs font-semibold text-[#002D82] mb-2 uppercase tracking-wider">Password</label>
-                        <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full px-4 py-3.5 rounded-xl border border-blue-900/30 focus:outline-none focus:ring-2 focus:ring-[#002D82] text-sm text-gray-800" />
-                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-11 text-gray-400 hover:text-gray-600">
-                            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                        </button>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                        <label className="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" className="w-4 h-4 accent-[#002D82] rounded" /> Remember Me
-                        </label>
-                    </div>
-                    <button type="submit" className="w-full py-4 bg-[#002D82] text-white font-semibold rounded-xl hover:bg-blue-900 transition shadow-lg shadow-blue-900/20">Login</button>
-                </form>
-                <p className="mt-6 text-center text-sm text-gray-500">Don't have an account? <Link to="/signup" className="text-[#002D82] font-semibold hover:underline">Sign up</Link></p>
+    try {
+      await login(form);
+      const from = location.state?.from?.pathname || "/dashboard";
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          err.message ||
+          "Login failed."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <section className="auth-panel">
+        <div className="auth-card">
+          <Logo />
+
+          <div className="auth-heading">
+            <h1>Welcome 👋</h1>
+            <p>Please login here</p>
+          </div>
+
+          <form onSubmit={submit} className="auth-form">
+            <Field
+              label="Email Address"
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="robertallen@example.com"
+            />
+
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <div className="password-input">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({ ...form, password: e.target.value })
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label="Show password"
+                >
+                  {showPassword ? <EyeOff size={22} /> : <Eye size={22} />}
+                </button>
+              </div>
             </div>
+
+            <label className="remember">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
+              <span>Remember Me</span>
+            </label>
+
+            <ErrorMessage message={error} />
+
+            <button className="primary-button" disabled={loading}>
+              {loading ? "Logging in..." : "Login"}
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            Don't have an account? <Link to="/signup">Sign up</Link>
+          </p>
         </div>
-    );
-};
+      </section>
+    </div>
+  );
+}
