@@ -7,7 +7,10 @@ const {
   createUser,
   getUsers,
   updateUser,
-  deleteUser
+  deleteUser,
+  getUserById,
+  updateUserRole,
+  getUserActivity
 } = require("../controllers/userController");
 
 const router = express.Router();
@@ -21,7 +24,13 @@ router.get("/", getUsers);
 
 router.post("/", createUser);
 
+router.get("/:id", getUserById);
+
 router.put("/:id", updateUser);
+
+router.put("/:id/role", updateUserRole);
+
+router.get("/:id/activity", getUserActivity);
 
 router.delete("/:id", deleteUser);
 
